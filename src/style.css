@@ -1,0 +1,70 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body { height: 100%; overflow: hidden; background: #17181c; }
+body { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; color: #ddd6c8; user-select: none; }
+
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+.panel {
+  position: fixed;
+  background: rgba(24, 25, 30, 0.82);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(221, 214, 200, 0.12);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+}
+
+#toolbar { left: 18px; top: 18px; width: 216px; }
+#toolbar h1 {
+  font-size: 15px; letter-spacing: 6px; font-weight: 600;
+  color: #e8e0cf; margin-bottom: 14px; text-align: center;
+}
+
+.tool-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.tool {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 9px 4px 7px; border-radius: 10px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid transparent;
+  color: #b9b2a4; font-size: 13px; transition: all 0.15s;
+}
+.tool b { font-weight: 600; }
+.tool .ico { font-size: 15px; line-height: 1; opacity: 0.8; }
+.tool small { font-size: 10px; opacity: 0.55; }
+.tool:hover { background: rgba(255, 255, 255, 0.09); }
+.tool.active {
+  background: rgba(196, 168, 111, 0.16); border-color: rgba(196, 168, 111, 0.55);
+  color: #ecd9ac;
+}
+
+.slider-row { display: flex; align-items: center; gap: 10px; margin: 9px 0; font-size: 12px; }
+.slider-row label { width: 56px; flex-shrink: 0; color: #9a937f; }
+.slider-row input[type="range"] { flex: 1; accent-color: #c4a86f; height: 4px; }
+.slider-row select {
+  flex: 1; background: #24252b; color: #ddd6c8; border: 1px solid rgba(221,214,200,0.15);
+  border-radius: 6px; padding: 4px 6px; font-size: 12px; outline: none;
+}
+
+.toggle-row { display: flex; gap: 12px; margin: 10px 0; font-size: 12px; }
+.toggle { display: flex; align-items: center; gap: 5px; cursor: pointer; color: #9a937f; }
+.toggle input { accent-color: #c4a86f; }
+
+.btn-row { display: flex; gap: 8px; margin-top: 12px; }
+.btn-row button {
+  flex: 1; padding: 8px 0; border-radius: 9px; border: 1px solid rgba(221,214,200,0.16);
+  background: rgba(255,255,255,0.05); color: #cfc8b8; font-size: 13px; cursor: pointer;
+  transition: background 0.15s;
+}
+.btn-row button:hover { background: rgba(255,255,255,0.12); }
+
+#stats { right: 18px; top: 18px; display: flex; gap: 22px; padding: 12px 22px; }
+.stat { text-align: center; }
+.stat span { font-size: 22px; font-weight: 600; color: #ecd9ac; font-variant-numeric: tabular-nums; }
+.stat label { display: block; font-size: 11px; color: #9a937f; margin-top: 2px; letter-spacing: 2px; }
+#stats.hidden { display: none; }
+
+#hint {
+  position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+  font-size: 12px; color: rgba(221, 214, 200, 0.45); letter-spacing: 1px;
+  pointer-events: none;
+}

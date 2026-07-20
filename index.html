@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>大理石雕刻工坊</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+
+    <div id="toolbar" class="panel">
+      <h1>雕刻工坊</h1>
+      <div class="tool-group" id="tools">
+        <button class="tool active" data-tool="point"><span class="ico">▲</span><b>尖凿</b><small>深啄碎石</small></button>
+        <button class="tool" data-tool="flat"><span class="ico">▬</span><b>平凿</b><small>削平大面</small></button>
+        <button class="tool" data-tool="tooth"><span class="ico">〣</span><b>齿凿</b><small>过渡齿痕</small></button>
+        <button class="tool" data-tool="rasp"><span class="ico">≋</span><b>锉刀</b><small>磨去棱角</small></button>
+        <button class="tool" data-tool="polish"><span class="ico">◉</span><b>抛光</b><small>镜面打磨</small></button>
+      </div>
+      <div class="slider-row"><label>凿头大小</label><input id="size" type="range" min="0.5" max="2" step="0.05" value="1" /></div>
+      <div class="slider-row"><label>下凿力度</label><input id="strength" type="range" min="0.4" max="1.8" step="0.05" value="1" /></div>
+      <div class="toggle-row">
+        <label class="toggle"><input id="symmetry" type="checkbox" />左右对称</label>
+        <label class="toggle"><input id="ghost" type="checkbox" checked />参考轮廓</label>
+      </div>
+      <div class="slider-row"><label>参考造型</label>
+        <select id="target">
+          <option value="bust">半身像</option>
+          <option value="vase">石壶</option>
+          <option value="none">自由创作</option>
+        </select>
+      </div>
+      <div class="btn-row">
+        <button id="undo">↶ 撤销</button>
+        <button id="reset">✦ 新石料</button>
+      </div>
+    </div>
+
+    <div id="stats" class="panel">
+      <div class="stat"><span id="progress">0%</span><label>完成度</label></div>
+      <div class="stat"><span id="mistake">0%</span><label>误凿</label></div>
+    </div>
+
+    <div id="hint">左键 雕刻 · 右键 旋转 · 滚轮 缩放 · Ctrl+Z 撤销</div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
