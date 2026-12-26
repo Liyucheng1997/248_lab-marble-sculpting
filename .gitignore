@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 
 snap.jpg
+
+tools/sculpt/.cache*
+tools/sculpt/__pycache__

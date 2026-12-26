@@ -1,77 +1,24 @@
-// 程序合成的雕刻音效：凿击 = 噪声瞬态 + 石质高频泛音；打磨 = 随速度起伏的摩擦噪声。
-export class SculptAudio {
-  constructor() {
-    this.ctx = null;
-    this.scrapeGain = null;
-    this.scrapeFilter = null;
-  }
-
+// 程序合成的凿石声：钢凿的模态泛音 + 石裂噪声，送入按穹顶尺寸生成的混响
+export class Audio {
+  constructor() { this.ctx = null; this.on = true; this.last = 0; }
   ensure() {
-    if (this.ctx) return;
-    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    // 摩擦声常驻链路，靠增益控制启停
-    const bufLen = this.ctx.sampleRate * 2;
-    const buf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
-    const ch = buf.getChannelData(0);
-    for (let i = 0; i < bufLen; i++) ch[i] = Math.random() * 2 - 1;
-    const src = this.ctx.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-    this.scrapeFilter = this.ctx.createBiquadFilter();
-    this.scrapeFilter.type = 'bandpass';
-    this.scrapeFilter.frequency.value = 850;
-    this.scrapeFilter.Q.value = 0.8;
-    this.scrapeGain = this.ctx.createGain();
-    this.scrapeGain.gain.value = 0;
-    src.connect(this.scrapeFilter).connect(this.scrapeGain).connect(this.ctx.destination);
-    src.start();
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const c = (this.ctx = new (window.AudioContext || window.webkitAudioContext)()), sr = c.sampleRate;
+    this.out = c.createGain(); this.out.gain.value = this.on ? .8 : 0; const comp = c.createDynamicsCompressor(); this.out.connect(comp).connect(c.destination);
+    const len = sr * 3.4 | 0, ir = c.createBuffer(2, len, sr);
+    for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let lp = 0; for (let i = 0; i < len; i++) { const t = i / sr, a = Math.min(.85, .25 + t * .3); lp += (Math.random() * 2 - 1 - lp) * (1 - a); d[i] = i < sr * .018 ? 0 : lp * Math.exp(-t * 2.1); } for (const t of [.021, .034, .047, .062]) d[(t + k * .004) * sr | 0] += .5; }
+    this.rev = c.createConvolver(); this.rev.buffer = ir; const wet = c.createGain(); wet.gain.value = .5; this.rev.connect(wet).connect(this.out);
+    this.bus = c.createGain(); this.bus.connect(this.out); this.bus.connect(this.rev);
+    this.noise = c.createBuffer(1, sr * 2, sr); const n = this.noise.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+    const s = c.createBufferSource(); s.buffer = this.noise; s.loop = true; this.sf = c.createBiquadFilter(); this.sf.type = 'bandpass'; this.sf.Q.value = .7; this.sf.frequency.value = 2400; this.sg = c.createGain(); this.sg.gain.value = 0; s.connect(this.sf).connect(this.sg).connect(this.bus); s.start();
   }
-
-  strike(intensity = 1, hard = true) {
-    this.ensure();
-    const t = this.ctx.currentTime;
-    // 噪声瞬态（锤击）
-    const dur = hard ? 0.09 : 0.14;
-    const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * dur, this.ctx.sampleRate);
-    const ch = buf.getChannelData(0);
-    for (let i = 0; i < ch.length; i++) {
-      ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 2.2);
-    }
-    const src = this.ctx.createBufferSource();
-    src.buffer = buf;
-    const bp = this.ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = (hard ? 2100 : 1100) + Math.random() * 700;
-    bp.Q.value = 1.1;
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.5 * intensity, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    src.connect(bp).connect(g).connect(this.ctx.destination);
-    src.start(t);
-    // 石质高频“叮”泛音
-    if (hard) {
-      const osc = this.ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.value = 3800 + Math.random() * 2200;
-      const og = this.ctx.createGain();
-      og.gain.setValueAtTime(0.1 * intensity, t);
-      og.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-      osc.connect(og).connect(this.ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.06);
-    }
+  toggle() { this.on = !this.on; if (this.ctx) this.out.gain.setTargetAtTime(this.on ? .8 : 0, this.ctx.currentTime, .05); return this.on; }
+  burst(t, f, q, dur, g, type = 'bandpass') { const c = this.ctx, s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = this.noise; b.type = type; b.frequency.value = f; b.Q.value = q; a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(1e-4, t + dur); s.connect(b).connect(a).connect(this.bus); s.start(t, Math.random() * 1.5, dur + .02); }
+  strike(size = 1, power = 1) {
+    if (!this.ctx || !this.on) return; const c = this.ctx, t = c.currentTime; if (t - this.last < .045) return; this.last = t; const j = 1 + (Math.random() - .5) * .08, base = 2350 / Math.sqrt(size) * j;
+    [[1, .10, .10], [2.76, .06, .07], [5.4, .035, .04]].forEach(([m, g, d]) => { const o = c.createOscillator(), a = c.createGain(); o.frequency.value = base * m; a.gain.setValueAtTime(g * power, t); a.gain.exponentialRampToValueAtTime(1e-4, t + d * (1 + size * .4)); o.connect(a).connect(this.bus); o.start(t); o.stop(t + .4); });
+    this.burst(t, 3800 * j, .8, .035, .5 * power); this.burst(t + .004, 620 / size, 1.1, .09 + .05 * size, .55 * power * size); if (size > 1.4) this.burst(t, 130, .7, .22, 1.1 * power, 'lowpass');
+    for (let i = 0; i < 3 * size; i++) this.burst(t + .08 + Math.random() * .4, 3000 + Math.random() * 4000, 6, .02, .05 * Math.random() * power);
   }
-
-  scrape(level) {
-    this.ensure();
-    const t = this.ctx.currentTime;
-    this.scrapeGain.gain.cancelScheduledValues(t);
-    this.scrapeGain.gain.setTargetAtTime(Math.min(0.22, level * 0.22), t, 0.05);
-    this.scrapeFilter.frequency.setTargetAtTime(650 + level * 900, t, 0.08);
-  }
-
-  stopScrape() {
-    if (!this.ctx) return;
-    this.scrapeGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.07);
-  }
+  scrape(level, f) { if (!this.ctx) return; const t = this.ctx.currentTime; this.sg.gain.setTargetAtTime(this.on ? level : 0, t, .05); if (f) this.sf.frequency.setTargetAtTime(f, t, .08); }
 }
